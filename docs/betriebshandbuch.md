@@ -57,6 +57,18 @@ docker compose exec server /app/lexichat superuser upsert notfall@praxis.example
 ```
 Dashboard nur per SSH-Tunnel: `ssh -L 8090:127.0.0.1:8090 admin@server` → `http://localhost:8090/_/`.
 
+## 2a. Nur im Praxisnetz – ohne Portfreigabe, ohne Zertifikat auf den PCs
+
+Für ein Praxisnetz, in dem der Server von außen **nicht** erreichbar sein soll, die Mitarbeitenden aber keine hosts-Einträge oder Zertifikate installieren sollen:
+
+1. **Cloudflare DNS:** für `LEXICHAT_DOMAIN` und `LEXICHAT_ADMIN_DOMAIN` je einen **A-Eintrag** auf die **private** Server-IP (z. B. `192.168.222.45`), Proxy **aus** („Nur DNS“). Alte CNAME-/Tunnel-Einträge und AAAA-Einträge löschen.
+2. **Cloudflare API-Token** anlegen (Berechtigung *Zone → DNS → Bearbeiten*, nur diese Zone).
+3. **Fritz!Box:** Heimnetz → Netzwerk → Netzwerkeinstellungen → DNS-Rebind-Schutz: beide Namen als Ausnahme eintragen (sonst blockiert die Fritz!Box Antworten mit privater IP).
+4. `deploy/.env`: `LEXICHAT_TLS_MODE=cloudflare` und `CLOUDFLARE_API_TOKEN=…` setzen (Datei `chmod 600`), `LEXICHAT_TLS` leer lassen oder die Zeile löschen, `ACME_EMAIL` setzen.
+5. `docker compose up -d --build` – Caddy beweist die Domain über die Cloudflare-API und holt ein öffentlich gültiges Let's-Encrypt-Zertifikat. Es werden **keine** Ports aus dem Internet gebraucht; Portfreigaben und Tunnel können entfallen.
+
+Ergebnis: Die Namen lösen nur im Praxisnetz auf, jeder PC vertraut dem Zertifikat sofort, die Windows-App (MSI) funktioniert ohne weitere Schritte. Wer nicht im Praxisnetz ist (Homeoffice), braucht ein VPN. Das Token darf nur DNS dieser einen Zone ändern – trotzdem wie ein Passwort behandeln (nicht ins Git, regelmäßig erneuern).
+
 ## 3. Updates
 
 ```bash

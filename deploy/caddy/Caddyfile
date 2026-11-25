@@ -20,10 +20,28 @@
 # LEXICHAT_TLS empty: public certificates (ACME / Let's Encrypt, needs a public domain).
 # LEXICHAT_TLS=internal: own local CA (practice network without internet domain,
 # e.g. Windows Docker Desktop). *.localhost always uses the local CA.
-(tls13) {
+# Certificate mode (LEXICHAT_TLS_MODE, default: "default"):
+#   default     -> LEXICHAT_TLS decides (empty = Let's Encrypt via HTTP/TLS-ALPN, "internal" = local CA)
+#   cloudflare  -> Let's Encrypt via DNS challenge at Cloudflare (CLOUDFLARE_API_TOKEN). No open
+#                  ports needed: the names may point to a private address (practice network only)
+#                  and every PC still gets a publicly trusted certificate (no local CA to install).
+(tls_default) {
 	tls {$LEXICHAT_TLS} {
 		protocols tls1.3
 	}
+}
+
+(tls_cloudflare) {
+	tls {
+		protocols tls1.3
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+		# resolvers that see the real zone even if the local resolver answers with private addresses
+		resolvers 1.1.1.1 1.0.0.1
+	}
+}
+
+(tls13) {
+	import tls_{$LEXICHAT_TLS_MODE:default}
 }
 
 (common_headers) {

@@ -75,6 +75,7 @@ services:
     env_file:
       - path: .env
         required: false
+    # LEXICHAT_TLS_MODE / CLOUDFLARE_API_TOKEN (DNS challenge, see .env.example) come from .env
     environment:
       LEXICHAT_DOMAIN: ${LEXICHAT_DOMAIN:-chat.localhost}
       LEXICHAT_ADMIN_DOMAIN: ${LEXICHAT_ADMIN_DOMAIN:-admin.localhost}
